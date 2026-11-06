@@ -157,12 +157,30 @@ nav button:active{transform:scale(.96)}
 .blob.b{animation-duration:24s}
 .blob.c{animation-duration:30s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* lighter, less "generated" look */
+.blob{display:none!important}
+.glass{backdrop-filter:blur(8px) saturate(120%)!important;-webkit-backdrop-filter:blur(8px) saturate(120%)!important;border-radius:14px!important;box-shadow:0 2px 10px rgba(20,30,80,.10)!important;animation:none!important;text-shadow:none!important}
+header.glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.panel,.stat,.modal .receipt,#login .receipt,.toast{animation:none!important}
+.modal{animation:none!important}
+.item{border-radius:12px!important;transition:none!important}
+.item:hover{transform:none!important}
+.btn{border-radius:10px!important;box-shadow:0 2px 6px rgba(0,0,0,.12)!important;text-shadow:none!important;transition:none!important}
+.btn:hover{transform:none!important;filter:none!important}
+.btn:active{transform:none!important}
+input,select{border-radius:10px!important}
+#qrbox img{animation:none!important;box-shadow:none!important;border-radius:10px!important}
+nav{border-radius:16px!important;box-shadow:0 2px 8px rgba(20,30,80,.14)!important}
+nav::before{display:none!important}
+nav button{border-radius:12px!important}
+nav button i{display:flex;align-items:center;justify-content:center}
+nav button i svg{display:block}
+.x{border-radius:8px!important}
 @media print{body{background:#fff}.blob,.app,.toast{display:none!important}.modal{position:static;background:none;padding:0;display:block}.receipt{background:#fff;color:#000;box-shadow:none;border:0;backdrop-filter:none;max-width:100%;max-height:none}.noprint{display:none!important}}
 </style>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="iHAVEM2 POS">
 <meta name="theme-color" content="#071a3a">
 </head>
 <body class="locked cfgwait">
@@ -178,7 +196,7 @@ nav button:active{transform:scale(.96)}
 <button id="fb" class="hide" type="button"></button>
 <header class="glass">
   <h1 style="display:flex;align-items:center;gap:10px"><img id="lg" alt="" style="width:42px;height:42px;border-radius:12px;object-fit:cover"><span id="sh">iHAVEM2</span><small style="color:var(--mute);font-weight:400">POS</small></h1><button class="btn sec hide" id="out" style="cursor:pointer;color:var(--text);margin-left:auto;width:auto;padding:8px 14px;font-size:13px;min-height:36px;border-radius:14px">ອອກຈາກລະບົບ</button><span class="tag" id="sy">ກຳລັງເຊື່ອມຕໍ່...</span><span class="tag" id="rl"></span>
-  <nav id="nav"><button data-t="sell" class="on"><i>🛒</i>ຂາຍ</button><button data-t="stock"><i>📦</i>ສາງ</button><button data-t="hist"><i>🧾</i>ປະຫວັດ</button><button data-t="cus"><i>👥</i>ລູກຄ້າ</button><button data-t="rep"><i>📊</i>ລາຍງານ</button><button data-t="set"><i>⚙️</i>ຕັ້ງຄ່າ</button></nav>
+  <nav id="nav"><button data-t="sell" class="on"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M2 3h3l2.6 11.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L21 7H6"/></svg></i>ຂາຍ</button><button data-t="stock"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg></i>ສາງ</button><button data-t="hist"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></i>ປະຫວັດ</button><button data-t="cus"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.3-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.5c2.6.2 4.5 1.8 5 4.5"/></svg></i>ລູກຄ້າ</button><button data-t="rep"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/></svg></i>ລາຍງານ</button><button data-t="set"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i>ຕັ້ງຄ່າ</button></nav>
 </header>
 <div class="stats">
   <div class="glass stat"><small>ຍອດຂາຍມື້ນີ້</small><b id="s1">0 ₭</b></div>
@@ -190,7 +208,7 @@ nav button:active{transform:scale(.96)}
 <section id="sell" class="pos">
   <div class="glass panel" id="mine" style="grid-column:1/-1;display:none"></div>
   <div class="glass panel">
-    <div class="row"><input id="q" placeholder="ຄົ້ນຫາ / ສະແກນບາໂຄດ"><button class="x" id="scan" style="width:48px;height:44px;color:var(--text)" title="ສະແກນ">📷</button></div>
+    <div class="row"><input id="q" placeholder="ຄົ້ນຫາ / ສະແກນບາໂຄດ"><button class="x" id="scan" style="width:48px;height:44px;color:var(--text)" title="ສະແກນ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
     <div class="grid" id="grid"></div>
   </div>
   <div class="glass panel">
@@ -377,16 +395,16 @@ function drawCart(){
  $('#tot').textContent=fmt(total());{const r=+$('#rcv').value||0;$('#chg').textContent=r?(r<total()?'ຄ້າງ ':'ເງິນທອນ ')+fmt(Math.abs(r-total())):''}$('#pay-btn').disabled=!e.length;fab();renderQr()
 }
 function stockTab(){
- $('#stb').innerHTML=P.map(p=>`<tr><td>${p.img?'<img src="'+p.img+'" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:10px;float:left;margin-right:8px">':''}<b>${esc(p.name)}</b><br><small style="color:var(--mute)">${esc(p.spec)}</small></td><td data-l="ເກຣດ">${esc(p.grade)}</td><td data-l="ລາຄາ">${fmt(p.price)}</td><td data-l="ເຫຼືອ" style="${p.stock<=LOWN()?'color:var(--bad);font-weight:700':''}">${p.stock}</td><td data-l="ຮັບປະກັນ">${p.warranty} ເດືອນ</td><td><button class="x" data-im="${p.id}" title="ຮູບ">📷</button> <button class="x" data-ed="${p.id}" title="ແກ້ລາຄາ">✎</button> <button class="x" data-rs="${p.id}" title="ເພີ່ມສາງ" style="color:var(--ok)">+</button> <button class="x" data-del="${p.id}" title="ລຶບ">✕</button></td></tr>`).join('');
+ $('#stb').innerHTML=P.map(p=>`<tr><td>${p.img?'<img src="'+p.img+'" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:10px;float:left;margin-right:8px">':''}<b>${esc(p.name)}</b><br><small style="color:var(--mute)">${esc(p.spec)}</small></td><td data-l="ເກຣດ">${esc(p.grade)}</td><td data-l="ລາຄາ">${fmt(p.price)}</td><td data-l="ເຫຼືອ" style="${p.stock<=LOWN()?'color:var(--bad);font-weight:700':''}">${p.stock}</td><td data-l="ຮັບປະກັນ">${p.warranty} ເດືອນ</td><td><button class="x" data-im="${p.id}" title="ຮູບ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button> <button class="x" data-ed="${p.id}" title="ແກ້ລາຄາ">✎</button> <button class="x" data-rs="${p.id}" title="ເພີ່ມສາງ" style="color:var(--ok)">+</button> <button class="x" data-del="${p.id}" title="ລຶບ">✕</button></td></tr>`).join('');
 }
 function hist(){const n=new Date(),mo=S.filter(s=>{const d=new Date(s.date);return !s.void&&d.getMonth()==n.getMonth()&&d.getFullYear()==n.getFullYear()});$('#rp').textContent='ເດືອນນີ້: '+mo.length+' ບິນ · '+fmt(mo.reduce((a,s)=>a+s.total,0))+' · ກຳໄລ '+fmt(mo.reduce((a,s)=>a+profit(s),0));
  $('#he').classList.toggle('hide',S.length>0);
- $('#hb').innerHTML=S.slice().reverse().filter(s=>{const q=$('#hq').value.toLowerCase();return !q||(s.no+(s.cust||'')+(s.phone||'')+s.lines.map(l=>l.name+(l.sn||'')).join(' ')).toLowerCase().includes(q)}).map(s=>`<tr style="${s.void?'opacity:.5':''}"><td>${esc(s.no)}${s.void?' (ຍົກເລີກ)':''}</td><td data-l="ວັນທີ">${new Date(s.date).toLocaleString('en-GB')}</td><td data-l="ລູກຄ້າ">${esc(s.cust||'-')}</td><td data-l="ພະນັກງານ">${esc(s.by||'-')}</td><td data-l="ລວມ">${fmt(s.total)}</td><td data-l="ຊຳລະ">${esc(s.pay)}</td><td><button class="x" data-v="${esc(s.no)}" style="color:var(--acc)">🧾</button> ${s.void?'':'<button class="x" data-vd="'+esc(s.no)+'">⛔</button>'}</td></tr>`).join('');
+ $('#hb').innerHTML=S.slice().reverse().filter(s=>{const q=$('#hq').value.toLowerCase();return !q||(s.no+(s.cust||'')+(s.phone||'')+s.lines.map(l=>l.name+(l.sn||'')).join(' ')).toLowerCase().includes(q)}).map(s=>`<tr style="${s.void?'opacity:.5':''}"><td>${esc(s.no)}${s.void?' (ຍົກເລີກ)':''}</td><td data-l="ວັນທີ">${new Date(s.date).toLocaleString('en-GB')}</td><td data-l="ລູກຄ້າ">${esc(s.cust||'-')}</td><td data-l="ພະນັກງານ">${esc(s.by||'-')}</td><td data-l="ລວມ">${fmt(s.total)}</td><td data-l="ຊຳລະ">${esc(s.pay)}</td><td><button class="x" data-v="${esc(s.no)}" style="color:var(--acc)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></button> ${s.void?'':'<button class="x" data-vd="'+esc(s.no)+'">⛔</button>'}</td></tr>`).join('');
 }
 function all(){stats();grid();drawCart();stockTab();hist();report2();cust();mine();applyPerm();ulist()}
 function mine(){const el=$('#mine');if(!el)return;if(!ME){el.style.display='';el.innerHTML='<div class="row"><b>ຍອດຂາຍຂອງຂ້ອຍ</b></div><p style="color:var(--mute);margin:8px 0 0">ຍັງບໍ່ໄດ້ຕັ້ງຊື່ຜູ້ໃຊ້ໃນບັນຊີນີ້. ໃຫ້ຜູ້ດູແລແຈ້ງເພື່ອເບິ່ງຍອດຂອງທ່ານ.</p>';return}
   const n=new Date(),today=S.filter(s=>!s.void&&s.by==ME&&new Date(s.date).toDateString()==n.toDateString()),tot=today.reduce((a,s)=>a+s.total,0);
-  const list=today.slice().reverse().slice(0,6).map(s=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(s.no)} · ${new Date(s.date).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span><span>${fmt(s.total)} <button class="x" data-mv="${esc(s.no)}" title="ໃບເສັດ">🧾</button></span></div>`).join('');
+  const list=today.slice().reverse().slice(0,6).map(s=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(s.no)} · ${new Date(s.date).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span><span>${fmt(s.total)} <button class="x" data-mv="${esc(s.no)}" title="ໃບເສັດ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></button></span></div>`).join('');
   el.style.display='';el.innerHTML=`<div class="row"><b>ຍອດຂາຍຂອງຂ້ອຍມື້ນີ້</b><span>${today.length} ບິນ · ${fmt(tot)}</span></div>${list||'<p style="color:var(--mute);margin:8px 0 0">ຍັງບໍ່ມີບິນມື້ນີ້</p>'}`}
 $('#mine').onclick=e=>{const v=e.target.dataset.mv;if(v)receipt(S.find(s=>s.no==v))};
 async function loadPublicConfig(){
@@ -547,10 +565,10 @@ const putPay=async p=>{if(!db){{const i=PY.findIndex(x=>x.id==p.id);i<0?PY.push(
 const ck=s=>(s.phone||s.cust||'').trim().toLowerCase();
 function custs(){const m={};S.filter(s=>!s.void).forEach(s=>{const k=ck(s);if(!k)return;const c=m[k]||(m[k]={k,name:'',phone:'',n:0,tot:0,debt:0,last:''});c.name=s.cust||c.name;c.phone=s.phone||c.phone;c.n++;c.tot+=s.total;if(s.pay=='ຕິດໜີ້')c.debt+=s.total-(s.paid||0);if(s.date>c.last)c.last=s.date});PY.forEach(p=>{if(m[p.k])m[p.k].debt-=p.amount});return Object.values(m)}
 function cust(){const q=($('#cq').value||'').toLowerCase(),L=custs();$('#cl').innerHTML=L.map(c=>'<option value="'+esc(c.name||c.phone)+'">').join('');
- $('#cb').innerHTML=L.filter(c=>(c.name+c.phone).toLowerCase().includes(q)).sort((a,b)=>b.debt-a.debt||(a.last<b.last?1:-1)).map(c=>'<tr><td><b>'+esc(c.name||'-')+'</b><br><small style="color:var(--mute)">'+esc(c.phone)+'</small></td><td data-l="ບິນ">'+c.n+'</td><td data-l="ຍອດລວມ">'+fmt(c.tot)+'</td><td data-l="ໜີ້ຄ້າງ" style="'+(c.debt>0?'color:var(--bad);font-weight:700':'')+'">'+fmt(Math.max(0,c.debt))+'</td><td><button class="x" data-cb="'+esc(c.k)+'" title="ເບິ່ງບິນ">🧾</button> '+(c.debt>0?'<button class="x" data-cp="'+esc(c.k)+'" title="ຮັບຊຳລະ" style="color:var(--ok)">💵</button>':'')+'</td></tr>').join('')||'<tr><td style="color:var(--mute)">ຍັງບໍ່ມີລູກຄ້າ. ເມື່ອໃສ່ຊື່ ຫຼື ເບີໂທຕອນຂາຍ ລະບົບຈະເກັບໃຫ້ອັດຕະໂນມັດ</td></tr>'}
+ $('#cb').innerHTML=L.filter(c=>(c.name+c.phone).toLowerCase().includes(q)).sort((a,b)=>b.debt-a.debt||(a.last<b.last?1:-1)).map(c=>'<tr><td><b>'+esc(c.name||'-')+'</b><br><small style="color:var(--mute)">'+esc(c.phone)+'</small></td><td data-l="ບິນ">'+c.n+'</td><td data-l="ຍອດລວມ">'+fmt(c.tot)+'</td><td data-l="ໜີ້ຄ້າງ" style="'+(c.debt>0?'color:var(--bad);font-weight:700':'')+'">'+fmt(Math.max(0,c.debt))+'</td><td><button class="x" data-cb="'+esc(c.k)+'" title="ເບິ່ງບິນ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></button> '+(c.debt>0?'<button class="x" data-cp="'+esc(c.k)+'" title="ຮັບຊຳລະ" style="color:var(--ok)">💵</button>':'')+'</td></tr>').join('')||'<tr><td style="color:var(--mute)">ຍັງບໍ່ມີລູກຄ້າ. ເມື່ອໃສ່ຊື່ ຫຼື ເບີໂທຕອນຂາຍ ລະບົບຈະເກັບໃຫ້ອັດຕະໂນມັດ</td></tr>'}
 const addCart=p=>{if((cart[p.id]||0)>=p.stock)return toast('ສິນຄ້າໃນສາງມີພຽງ '+p.stock+' ເຄື່ອງ');cart[p.id]=(cart[p.id]||0)+1;drawCart()};
 const byCode=v=>{v=String(v).trim().toLowerCase();return v&&P.find(x=>(x.code||'').toLowerCase()==v||(x.sn||'').toLowerCase()==v)};
-const fab=()=>{const n=Object.values(cart).reduce((a,b)=>a+b,0),f=$('#fb');f.classList.toggle('hide',!n||$('#sell').classList.contains('hide'));f.innerHTML='🛒 '+n+' ລາຍການ · <b>'+fmt(total())+'</b> ›'};
+const fab=()=>{const n=Object.values(cart).reduce((a,b)=>a+b,0),f=$('#fb');f.classList.toggle('hide',!n||$('#sell').classList.contains('hide'));f.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M2 3h3l2.6 11.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L21 7H6"/></svg> '+n+' ລາຍການ · <b>'+fmt(total())+'</b> ›'};
 $('#fb').onclick=()=>$('#cartp').scrollIntoView({behavior:'smooth',block:'start'});
 let LY=0;const navSync=()=>{const n=$('#nav');if(!n)return;const y=window.scrollY;if(!matchMedia('(max-width:860px)').matches){n.classList.remove('col');LY=y;return}if(y>LY+8&&y>120)n.classList.remove('col');else if(y<LY-8||y<60)n.classList.add('col');LY=y};window.addEventListener('scroll',navSync,{passive:true});matchMedia('(max-width:860px)').addEventListener('change',navSync);navSync();
 const key=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
