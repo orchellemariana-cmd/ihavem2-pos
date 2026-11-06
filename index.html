@@ -176,6 +176,11 @@ nav button{border-radius:12px!important}
 nav button i{display:flex;align-items:center;justify-content:center}
 nav button i svg{display:block}
 .x{border-radius:8px!important}
+@keyframes slideUpQr{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:translateY(0)}}
+#qrbox:not(.hide){animation:slideUpQr .55s cubic-bezier(.2,.8,.2,1) both!important}
+@keyframes slideDownRc{from{opacity:0;transform:translateY(-60px)}to{opacity:1;transform:translateY(0)}}
+.modal .receipt{animation:slideDownRc .55s cubic-bezier(.2,.8,.2,1) both!important}
+@media print{*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{body{background:#fff}.blob,.app,.toast{display:none!important}.modal{position:static;background:none;padding:0;display:block}.receipt{background:#fff;color:#000;box-shadow:none;border:0;backdrop-filter:none;max-width:100%;max-height:none}.noprint{display:none!important}}
 </style>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
