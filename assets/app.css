@@ -41,6 +41,14 @@
   --ga:#0d8a5f;--gb:#2f6fd6;--gc:#b26205;
   --lift:0 1px 0 rgb(255 255 255/.04) inset,0 8px 20px -10px rgb(0 0 0/.6);
 }
+/* Older browsers without color-mix(): plain colours instead of transparent panels. */
+@supports not (color:color-mix(in srgb,red,blue)){
+  :root{--bg:#e6e9ee;--surface:#fff;--sunk:#f3f4f6;--line:#dcdfe5;--line2:#98a0ae;--text:#0a1424;--mute:#4a5466}
+  :root[data-theme=dark]{--bg:#070f1f;--surface:#0f1a2c;--sunk:#0a1322;--line:#26344b;--line2:#5d6b84;--text:#eef1f7;--mute:#a3adbf;--rail:#09111f}
+  :focus-visible{outline-color:var(--acc-ink)!important}
+  .btn.pri:hover{background:var(--acc)!important}
+  #rail{border-color:rgb(255 255 255/.09)!important}
+}
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}

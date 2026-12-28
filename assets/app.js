@@ -77,8 +77,9 @@ const grade=g=>{const l=String(g||'').replace('ເກຣດ','').trim();return l
 
 /* ================= data ================= */
 const ok=r=>{if(r.error)throw r.error;return r.data};
+let newest='';const seen=r=>{if(r.updated_at>newest)newest=r.updated_at};
 async function listAll(coll){ // the API returns at most 1000 rows per request
-  const out=[];for(let o=0;;o+=1000){const d=ok(await SB.from('docs').select('id,data').eq('coll',coll).order('id').range(o,o+999));out.push(...d);if(d.length<1000)return out}
+  const out=[];for(let o=0;;o+=1000){const d=ok(await SB.from('docs').select('id,data,updated_at').eq('coll',coll).order('id').range(o,o+999));d.forEach(seen);out.push(...d);if(d.length<1000)return out}
 }
 const row=(coll,id,data)=>({coll,id:String(id),data,updated_at:new Date().toISOString()});
 async function put(coll,id,data){ok(await SB.from('docs').upsert(row(coll,id,data)));setLocal(coll,id,data)}
@@ -106,8 +107,10 @@ async function moveStock(id,delta){
   const cur=d?d.data.n:((C.products.get(id)||{}).stock||0);
   await put('stock',id,{n:Math.max(0,cur+delta)});
 }
+let cfgOk=false; // true once the settings were read as a signed-in user
 async function loadConfig(){
-  try{ok(await SB.from('docs').select('id,data').eq('coll','config').in('id',['shop','theme','logo','payqr'])).forEach(r=>applyConfig(r.id,r.data))}catch(e){console.warn('config',e)}
+  const inside=!!SESS;
+  try{ok(await SB.from('docs').select('id,data').eq('coll','config').in('id',['shop','theme','logo','payqr'])).forEach(r=>applyConfig(r.id,r.data));if(inside&&!cfgOk){cfgOk=true;fillShop()}}catch(e){console.warn('config',e)}
 }
 function applyConfig(id,d){
   if(id==='shop'&&d){SHOP={...SHOP,...d};lsSet('pos_shop',SHOP)}
@@ -116,13 +119,13 @@ function applyConfig(id,d){
   if(id==='payqr')PAYQR=d&&d.d||'';
   brand();if(SESS)render();
 }
-async function loadAll(){
-  lastSync=Date.now();
-  const names=Object.keys(C),res=await Promise.allSettled(names.map(listAll));
-  names.forEach((n,i)=>{if(res[i].status==='fulfilled')C[n]=new Map(res[i].value.map(r=>[r.id,r.data]));else console.error(n,res[i].reason)});
-  const bad=res.filter(r=>r.status==='rejected');
-  if(res[0].status==='rejected')throw res[0].reason;
-  loaded=true;derive();if(bad.length)fail(bad[0].reason,'ໂຫຼດຂໍ້ມູນບາງສ່ວນບໍ່ໄດ້');
+const missing=new Set(Object.keys(C)); // collections not loaded yet; sync() keeps retrying them
+async function loadAll(names=Object.keys(C)){
+  const t=Date.now(),res=await Promise.allSettled(names.map(listAll));
+  names.forEach((n,i)=>{if(res[i].status==='fulfilled'){C[n]=new Map(res[i].value.map(r=>[r.id,r.data]));missing.delete(n)}else{missing.add(n);console.error(n,res[i].reason)}});
+  if(!lastSync||names.length===Object.keys(C).length)lastSync=t;
+  loaded=!missing.has('products');derive();
+  const bad=res.find(r=>r.status==='rejected');if(bad)throw bad.reason;
 }
 async function loadUsers(){try{USERS=ok(await SB.from('profiles').select('id,email,name,role'));drawUsers();badge()}catch(e){console.warn('users',e)}}
 /* Realtime pushes single changes. A light poll of recently changed rows covers dropped connections. */
@@ -141,15 +144,28 @@ let syncErr=false;
 async function sync(prune){
   if(!SESS||sync.busy)return;sync.busy=true;
   try{
-    if(!loaded)await loadAll();else{
-      const t=Date.now(),since=new Date(lastSync-3*60e3).toISOString();
-      const d=ok(await SB.from('docs').select('coll,id,data').in('coll',[...Object.keys(C),'config']).gt('updated_at',since).limit(1000));
-      if(d.length===1000)await loadAll();else{d.forEach(r=>setLocal(r.coll,r.id,r.data));lastSync=t}
-      if(prune)for(const c of['products','expenses']){const ids=new Set();
+    if(!cfgOk)await loadConfig();
+    if(missing.size)await loadAll([...missing]);
+    {
+      // Rows are stamped by whichever device wrote them, so start from the older of the two clocks.
+      const t=Date.now(),since=new Date(Math.min(lastSync,Date.parse(newest)||lastSync)-3*60e3).toISOString();
+      const d=ok(await SB.from('docs').select('coll,id,data,updated_at').in('coll',[...Object.keys(C),'config']).gt('updated_at',since).limit(1000));
+      if(d.length===1000)await loadAll();else{d.forEach(r=>{seen(r);setLocal(r.coll,r.id,r.data)});lastSync=t}
+      // Every few minutes compare ids too: finds deletions, and rows from a device whose clock is wrong.
+      if(prune){await loadAll(['stock']);for(const c of['products','sales','pays','expenses']){const ids=new Set();
         for(let o=0;;o+=1000){const x=ok(await SB.from('docs').select('id').eq('coll',c).order('id').range(o,o+999));x.forEach(r=>ids.add(r.id));if(x.length<1000)break}
-        for(const k of[...C[c].keys()])if(!ids.has(k))setLocal(c,k,null)}
+        for(const k of[...C[c].keys()])if(!ids.has(k))setLocal(c,k,null);
+        const lack=[...ids].filter(k=>!C[c].has(k));for(let i=0;i<lack.length;i+=100)ok(await SB.from('docs').select('id,data').eq('coll',c).in('id',lack.slice(i,i+100))).forEach(r=>setLocal(c,r.id,r.data))}}
     }syncErr=false;
   }catch(e){syncErr=true;console.warn('sync',e)}finally{sync.busy=false;drawWho()}
+}
+
+/* A stock change that is safe to press twice: after a failed try it re-reads the count
+   and does nothing if the first try did reach the server. */
+function stockMover(id){
+  id=String(id);let want=null;
+  const read=async()=>{const d=ok(await SB.from('docs').select('data').eq('coll','stock').eq('id',id).maybeSingle());return d?d.data.n:((C.products.get(id)||{}).stock||0)};
+  return async delta=>{const now=await read();if(want!==null&&now===want)return setLocal('stock',id,{n:now});want=Math.max(0,now+delta);await moveStock(id,delta)};
 }
 
 /* ================= theme, brand ================= */
@@ -203,11 +219,15 @@ async function enter(user){
     $('#boot').hidden=true;$('#login').hidden=true;$('#app').hidden=false;$('#lp').value='';
     $$('#nav button').forEach(b=>{b.hidden=!admin()&&!['sell','stock','cus'].includes(b.dataset.t)});
     go('sell');connect();
-    try{await loadAll()}catch(e){syncErr=true;fail(e,'ໂຫຼດຂໍ້ມູນບໍ່ໄດ້');render()}
+    const cfg=loadConfig();try{await loadAll()}catch(e){syncErr=true;fail(e,'ໂຫຼດຂໍ້ມູນບໍ່ຄົບ. ລະບົບຈະລອງໃໝ່ເອງ');render()}await cfg;
     drawWho();if(admin())loadUsers();
   }catch(e){showLogin();$('#lerr').textContent=authMsg(e)}finally{entering=false}
 }
-const signOut=async()=>{if(Object.keys(cart).length&&!await yes('ອອກຈາກລະບົບ?','ບິນທີ່ຍັງບໍ່ໄດ້ຊຳລະຈະຖືກລ້າງ.','ອອກຈາກລະບົບ'))return;await SB.auth.signOut();location.reload()};
+const signOut=async()=>{if(Object.keys(cart).length&&!await yes('ອອກຈາກລະບົບ?','ບິນທີ່ຍັງບໍ່ໄດ້ຊຳລະຈະຖືກລ້າງ.','ອອກຈາກລະບົບ'))return;
+  // Offline, Supabase keeps the saved session, so remove it here or the next person would get back in.
+  try{await SB.auth.signOut()}catch(e){}
+  try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+  location.reload()};
 function drawWho(){if(!SESS)return;const off=!navigator.onLine||syncErr;
   $('#who').innerHTML=`<span class="ava">${esc((SESS.name||'?').replace(/^[ເແໂໃໄ]/,'').trim()[0]||'?')}<i class="dot ${off?'off':'on'}"></i></span><span class="wn">${esc(SESS.name)}</span>`;
   $('#who').setAttribute('aria-label','ບັນຊີ '+SESS.name+(off?', ບໍ່ໄດ້ເຊື່ອມຕໍ່':''))}
@@ -283,12 +303,15 @@ $('#sell').addEventListener('click',e=>{if(e.target.closest('#first'))return edi
 $('#cart').onclick=e=>{const b=e.target.closest('button');if(!b||paying)return;const d=b.dataset;
   if(d.rm)delete cart[d.rm];if(d.p){const p=prod(d.p);return void addCart(p)}if(d.m&&--cart[d.m]<1)delete cart[d.m];cartChanged()};
 $('#clr').onclick=async()=>{if(!paying&&await yes('ລ້າງບິນນີ້?','ສິນຄ້າໃນກະຕ່າຈະຖືກເອົາອອກທັງໝົດ.','ລ້າງບິນ',true))resetTicket()};
-$('#tkform').addEventListener('input',e=>{pending=null;if(e.target.id==='cn'){const c=customers().find(x=>x.name===$('#cn').value);if(c&&c.phone&&!$('#cp').value)$('#cp').value=c.phone}drawTicket()});
-$('#quick').onclick=e=>{const b=e.target.closest('[data-cash]');if(b){setMoney($('#rcv'),+b.dataset.cash);drawTicket()}};
+$('#tkform').addEventListener('input',e=>{pending=null;if(e.target.id==='cp')autoPhone='';drawTicket()});
+// Fill in a known customer's phone only once the name is complete, and take it back if the name changes.
+let autoPhone='';
+$('#cn').onchange=()=>{const p=$('#cp');if(autoPhone&&p.value===autoPhone)p.value='';autoPhone='';const c=customers().find(x=>x.name===$('#cn').value.trim());if(c&&c.phone&&!p.value)p.value=autoPhone=c.phone;pending=null};
+$('#quick').onclick=e=>{const b=e.target.closest('[data-cash]');if(b&&!paying){pending=null;setMoney($('#rcv'),+b.dataset.cash);drawTicket()}};
 $('#bar').onclick=()=>$('#ticket').classList.add('open');$('#tkclose').onclick=()=>$('#ticket').classList.remove('open');
-function resetTicket(){cart={};pending=null;['cn','cp','disc','rcv'].forEach(i=>$('#'+i).value='');$('[name=pay]').checked=true;$('#ticket').classList.remove('open');drawSell()}
-const showQr=()=>new Promise(r=>{
-  const d=sheet({title:'ໂອນເງິນ',body:`<div style="text-align:center"><div class="num" style="font-size:36px;line-height:1.3">${fmt(total())}</div>${PAYQR?`<img class="qr" src="${esc(PAYQR)}" alt="QR ທະນາຄານ">`:'<p class="info" style="margin:12px 0">ຍັງບໍ່ໄດ້ຕັ້ງ QR ທະນາຄານ. ຜູ້ດູແລອັບໂຫຼດໄດ້ທີ່ ຕັ້ງຄ່າ.</p>'}<p class="small mute">ກວດໃນແອບທະນາຄານວ່າເງິນເຂົ້າແລ້ວ ກ່ອນກົດຢືນຢັນ</p></div><div class="d-foot"><button type="button" class="btn" data-close>ກັບຄືນ</button><button type="button" class="btn pri" id="ok">ເງິນເຂົ້າແລ້ວ</button></div>`,onClose:v=>r(v==='ok')});
+function resetTicket(){cart={};pending=null;autoPhone='';['cn','cp','disc','rcv'].forEach(i=>$('#'+i).value='');$('[name=pay]').checked=true;$('#ticket').classList.remove('open');drawSell()}
+const showQr=amount=>new Promise(r=>{
+  const d=sheet({title:'ໂອນເງິນ',body:`<div style="text-align:center"><div class="num" style="font-size:36px;line-height:1.3">${fmt(amount)}</div>${PAYQR?`<img class="qr" src="${esc(PAYQR)}" alt="QR ທະນາຄານ">`:'<p class="info" style="margin:12px 0">ຍັງບໍ່ໄດ້ຕັ້ງ QR ທະນາຄານ. ຜູ້ດູແລອັບໂຫຼດໄດ້ທີ່ ຕັ້ງຄ່າ.</p>'}<p class="small mute">ກວດໃນແອບທະນາຄານວ່າເງິນເຂົ້າແລ້ວ ກ່ອນກົດຢືນຢັນ</p></div><div class="d-foot"><button type="button" class="btn" data-close>ກັບຄືນ</button><button type="button" class="btn pri" id="ok">ເງິນເຂົ້າແລ້ວ</button></div>`,onClose:v=>r(v==='ok')});
   $('#ok',d).onclick=()=>d.close('ok')});
 
 /* Checkout: save the bill first, then move stock. The cart is only cleared once the bill is stored,
@@ -300,8 +323,6 @@ $('#pay-btn').onclick=async()=>{
   if(w==='ຕິດໜີ້'&&!$('#cn').value.trim()&&!$('#cp').value.trim()){toast('ຕິດໜີ້ຕ້ອງໃສ່ຊື່ ຫຼື ເບີໂທລູກຄ້າ',true);return $('#cn').focus()}
   paying=true;drawTicket();
   try{
-    if(w==='ໂອນ'&&!await showQr())return;
-    if(w==='ເງິນສົດ'&&r&&r<total()&&!await yes('ເງິນທີ່ຮັບໜ້ອຍກວ່າຍອດລວມ',`ຍັງຂາດ ${fmt(total()-r)}. ບັນທຶກບິນຕໍ່ໄປບໍ່?`,'ບັນທຶກຕໍ່'))return;
     if(!pending){
       const L=cartLines(),ids=L.map(x=>String(x[0].id));
       ok(await SB.from('docs').select('id,data').eq('coll','stock').in('id',ids)).forEach(d=>C.stock.set(d.id,d.data));derive();
@@ -312,6 +333,10 @@ $('#pay-btn').onclick=async()=>{
         date:n.toISOString(),cust:$('#cn').value.trim(),phone:$('#cp').value.trim(),
         lines:L.map(([p,q])=>({id:p.id,name:p.name,price:p.price,q,warranty:p.warranty||0,cost:p.cost||0,sn:p.sn||''})),
         disc:discount(),total:t,pay:w,by:SESS.name,byId:SESS.id,rcv:r,paid:w==='ຕິດໜີ້'?Math.min(r,t):t};
+      // Stock is confirmed and the bill is fixed before the customer is asked to pay.
+      // A retry after a failed save skips this, so nobody is asked to pay twice.
+      const go=w==='ໂອນ'?await showQr(t):!(w==='ເງິນສົດ'&&r&&r<t)||await yes('ເງິນທີ່ຮັບໜ້ອຍກວ່າຍອດລວມ',`ຍັງຂາດ ${fmt(t-r)}. ບັນທຶກບິນຕໍ່ໄປບໍ່?`,'ບັນທຶກຕໍ່');
+      if(!go){pending=null;return}
     }
     const s=pending,res=await SB.from('docs').insert(row('sales',s.no,s));
     if(res.error&&res.error.code!=='23505')throw res.error; // 23505: the first try did reach the server
@@ -357,10 +382,11 @@ function drawStock(){
 $('#sq').oninput=drawStock;$('#sfil').onclick=e=>{const b=e.target.closest('[data-v]');if(b){SF=b.dataset.v;drawStock()}};
 $('#add').onclick=()=>editProduct();
 $('#stl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=prod(b.dataset.in||b.dataset.ed);if(!p)return;if(b.dataset.ed)return editProduct(p);
+  const move=stockMover(p.id);
   formSheet({title:'ຮັບສິນຄ້າເຂົ້າສາງ',ok:'ຮັບເຂົ້າ',body:`<p><b>${esc(p.name)}</b><br><span class="mute">ໃນສາງຕອນນີ້ ${p.stock} ເຄື່ອງ</span></p><label class="f"><span>ຈຳນວນທີ່ຮັບເຂົ້າ</span><input name="n" type="number" min="1" step="1" inputmode="numeric" required autofocus></label>`,
-    save:async f=>{await moveStock(p.id,parseInt(f.elements.n.value));toast('ເພີ່ມເຂົ້າສາງແລ້ວ')}})};
+    save:async f=>{await move(parseInt(f.elements.n.value));toast('ເພີ່ມເຂົ້າສາງແລ້ວ')}})};
 function editProduct(p){
-  const v=p||{},g=String(v.grade||'ເກຣດ A');let img=v.img||'',busy=null;
+  const v=p||{},g=String(v.grade||'ເກຣດ A');let img=v.img||'',busy=null;const id=p?p.id:newId(),move=stockMover(id);
   const opt=(o,c)=>o.map(([a,b])=>`<option value="${esc(a)}" ${a===c?'selected':''}>${esc(b)}</option>`).join('');
   const d=formSheet({title:p?'ແກ້ໄຂສິນຄ້າ':'ເພີ່ມສິນຄ້າ',cls:'wide',body:`
     <div class="row"><span class="thumb" id="pv" style="width:84px;height:84px"></span><div class="row wrap"><label class="btn">ເລືອກ / ຖ່າຍຮູບ<input type="file" id="im" accept="image/*,.heic"></label><button type="button" class="link small bad" id="imx" style="min-height:44px">ເອົາຮູບອອກ</button></div></div>
@@ -379,12 +405,12 @@ function editProduct(p){
     save:async f=>{
       if(busy)await busy;const e=f.elements,t=k=>e[k].value.trim(),price=money(e.price),st=parseInt(e.stock.value)||0;
       if(!price){toast('ກະລຸນາໃສ່ລາຄາຂາຍ',true);return false}
-      const code=t('code'),dup=code&&P.find(x=>x.code===code&&(!p||x.id!==p.id));if(dup){toast('ບາໂຄດນີ້ໃຊ້ກັບ '+dup.name+' ແລ້ວ',true);return false}
-      const id=p?p.id:newId(),old=p?C.products.get(String(p.id)):{},o={...old,id,name:t('name'),spec:t('spec'),grade:t('grade'),price,cost:money(e.cost),warranty:parseInt(e.warranty.value)||0,sn:t('sn'),code,img};
+      const code=t('code'),dup=code&&P.find(x=>x.code===code&&x.id!==id);if(dup){toast('ບາໂຄດນີ້ໃຊ້ກັບ '+dup.name+' ແລ້ວ',true);return false}
+      const old=p?C.products.get(String(p.id)):{},o={...old,id,name:t('name'),spec:t('spec'),grade:t('grade'),price,cost:money(e.cost),warranty:parseInt(e.warranty.value)||0,sn:t('sn'),code,img};
       if(t('cat'))o.cat=t('cat');if(!p)o.stock=st;
       await put('products',id,o);
       // Only touch the count when it was edited, and as a difference, so a sale made meanwhile is kept.
-      if(!p)await put('stock',id,{n:st});else if(st!==p.stock)await moveStock(id,st-p.stock);
+      if(!p)await put('stock',id,{n:st});else if(st!==p.stock)await move(st-p.stock);
       toast('ບັນທຶກສິນຄ້າແລ້ວ')}});
   const pv=()=>{$('#pv',d).innerHTML=img?`<img src="${esc(img)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`:ic(p?catOf(p):'laptop');$('#imx',d).hidden=!img};pv();
   $('#im',d).onchange=e=>{const f=e.target.files[0];if(f)busy=shrink(f).then(r=>{if(r){img=r;pv()}else toast('ອ່ານຮູບບໍ່ໄດ້',true)})};
@@ -453,7 +479,7 @@ async function savePdf(s){
     const W=520,LH=34,K=2,c=document.createElement('canvas'),x=c.getContext('2d'),font=b=>(b&1?'700 ':'400 ')+'19px '+FF,out=[];
     for(const[a,b,o]of rows){ // wrap text that would run into the price
       x.font=font(o);const max=W-40-(b?x.measureText(b).width+20:0);let cur='',first=true;const push=t=>{out.push([t,first?b:'',o]);first=false};
-      for(const ch of a.split(/(?<= )/)){if(cur&&x.measureText(cur+ch).width>max){push(cur);cur=ch}else cur+=ch}push(cur)}
+      for(const ch of (a.match(/[^ ]* |[^ ]+/g)||[''])){if(cur&&x.measureText(cur+ch).width>max){push(cur);cur=ch}else cur+=ch}push(cur)}
     let LG=new Image();try{LG.src=LOGO;await LG.decode()}catch(e){LG=null}
     const H0=LG?110:0,H=out.length*LH+40+H0;c.width=W*K;c.height=H*K;x.scale(K,K);x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#000';if(LG)x.drawImage(LG,W/2-45,12,90,90);
     out.forEach((r,i)=>{const y=30+H0+i*LH;if(r[0]==='---')return x.fillRect(20,y-8,W-40,1);x.font=font(r[2]);x.textAlign=r[2]&2?'center':'left';x.fillText(r[0],r[2]&2?W/2:20,y);if(r[1]){x.textAlign='right';x.fillText(r[1],W-20,y)}});
@@ -490,9 +516,9 @@ function customer(k){
     ${pays.length?`<div><h3>ການຊຳລະໜີ້</h3>${pays.map(p=>`<div class="kv"><span>${dFull(p.date)} <span class="small mute">${esc(p.by)}</span></span>${num(p.amount,'ok')}</div>`).join('')}</div>`:''}
     <div><h3>ບິນ</h3>${billRows(S.filter(s=>ckey(s)===k))}</div></div>`});
   d.addEventListener('click',openBill);
-  const b=$('#payd',d);if(b)b.onclick=()=>{d.close();
+  const b=$('#payd',d);if(b)b.onclick=()=>{d.close();const id=newId();
     const f=formSheet({title:'ຮັບຊຳລະໜີ້',ok:'ບັນທຶກການຊຳລະ',body:`<p><b>${esc(c.name||c.phone)}</b> ຄ້າງ ${num(c.debt,'bad')}</p><label class="f"><span>ຈຳນວນເງິນທີ່ຮັບ (₭)</span><input name="a" data-money required autofocus></label><button type="button" class="btn" id="full">ຈ່າຍໝົດ ${fmt(c.debt)}</button>`,
-      save:async f=>{const a=Math.min(money(f.elements.a),c.debt);if(!a){toast('ກະລຸນາໃສ່ຈຳນວນເງິນ',true);return false}const id=newId();await put('pays',id,{id,k,amount:a,date:new Date().toISOString(),by:SESS.name});toast('ບັນທຶກການຊຳລະແລ້ວ')}});
+      save:async f=>{const a=Math.min(money(f.elements.a),c.debt);if(!a){toast('ກະລຸນາໃສ່ຈຳນວນເງິນ',true);return false}await put('pays',id,{id,k,amount:a,date:new Date().toISOString(),by:SESS.name});toast('ບັນທຶກການຊຳລະແລ້ວ')}});
     $('#full',f).onclick=()=>setMoney($('[name=a]',f),c.debt)};
 }
 
@@ -544,8 +570,8 @@ function drawChart(a,b,ss){
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(VIEW==='rep')render()},150)});
 $('#rpd').onchange=$('#rf').onchange=$('#rt').onchange=drawRep;
 $('#rv').onclick=async e=>{
-  if(e.target.closest('#eadd'))return formSheet({title:'ເພີ່ມລາຍຈ່າຍ',body:`<div class="fields"><label class="f full"><span>ລາຍການ</span><input name="note" placeholder="ຄ່າເຊົ່າ, ໄຟຟ້າ..." required autofocus></label><label class="f"><span>ຈຳນວນເງິນ (₭)</span><input name="a" data-money required></label><label class="f"><span>ວັນທີ</span><input name="d" type="date" value="${dayKey(new Date())}" max="${dayKey(new Date())}" required></label></div>`,
-    save:async f=>{const x=f.elements,a=money(x.a);if(!a){toast('ກະລຸນາໃສ່ຈຳນວນເງິນ',true);return false}const id=newId(),d=x.d.value===dayKey(new Date())?new Date():new Date(x.d.value+'T12:00');await put('expenses',id,{id,date:d.toISOString(),note:x.note.value.trim(),amount:a,by:SESS.name});toast('ເພີ່ມລາຍຈ່າຍແລ້ວ')}});
+  const id=newId();if(e.target.closest('#eadd'))return formSheet({title:'ເພີ່ມລາຍຈ່າຍ',body:`<div class="fields"><label class="f full"><span>ລາຍການ</span><input name="note" placeholder="ຄ່າເຊົ່າ, ໄຟຟ້າ..." required autofocus></label><label class="f"><span>ຈຳນວນເງິນ (₭)</span><input name="a" data-money required></label><label class="f"><span>ວັນທີ</span><input name="d" type="date" value="${dayKey(new Date())}" max="${dayKey(new Date())}" required></label></div>`,
+    save:async f=>{const x=f.elements,a=money(x.a);if(!a){toast('ກະລຸນາໃສ່ຈຳນວນເງິນ',true);return false}const d=x.d.value===dayKey(new Date())?new Date():new Date(x.d.value+'T12:00');await put('expenses',id,{id,date:d.toISOString(),note:x.note.value.trim(),amount:a,by:SESS.name});toast('ເພີ່ມລາຍຈ່າຍແລ້ວ')}});
   const b=e.target.closest('[data-xd]');if(b&&await yes('ລຶບລາຍຈ່າຍນີ້?','','ລຶບ',true))try{await del('expenses',b.dataset.xd);toast('ລຶບແລ້ວ')}catch(x){fail(x,'ລຶບບໍ່ສຳເລັດ')}};
 $('#rcsv').onclick=()=>{const[a,b]=range();saveCsv(`report-${dayKey(a)}_${dayKey(b-1)}.csv`,[['No','Date','Customer','Seller','Pay','Discount','Total','Profit'],...S.filter(s=>!s.void&&within(s.date,a,b)).map(s=>[s.no,dFull(s.date),s.cust,s.by,s.pay,s.disc||0,s.total,profit(s)])])};
 
@@ -557,7 +583,7 @@ function drawSet(){
   $('#th').innerHTML=PRE.map((p,i)=>`<button type="button" data-th="${i}" aria-pressed="${i===THEME.i}"><i style="background:linear-gradient(135deg,${p[1]} 50%,${p[2]} 50%)"></i>${p[0]}</button>`).join('');drawUsers();
 }
 const saveCfg=async(id,d,m='ບັນທຶກແລ້ວ')=>{try{await put('config',id,d);toast(m);return true}catch(e){fail(e);return false}};
-$('#shopform').onsubmit=async e=>{e.preventDefault();const x=e.target.elements,l=parseInt(x.low.value),o={...SHOP};['name','tel','tag','addr','foot'].forEach(k=>o[k]=x[k].value.trim());o.low=l>=0?l:2;await saveCfg('shop',o)};
+$('#shopform').onsubmit=async e=>{e.preventDefault();if(!cfgOk){await loadConfig();return toast(cfgOk?'ໂຫຼດຂໍ້ມູນຮ້ານແລ້ວ. ກະລຸນາກວດ ແລະ ບັນທຶກອີກຄັ້ງ':'ໂຫຼດຂໍ້ມູນຮ້ານບໍ່ໄດ້. ກວດອິນເຕີເນັດແລ້ວລອງໃໝ່',true)}const x=e.target.elements,l=parseInt(x.low.value),o={...SHOP};['name','tel','tag','addr','foot'].forEach(k=>o[k]=x[k].value.trim());o.low=l>=0?l:2;await saveCfg('shop',o)};
 const setTheme=async o=>{const old={...THEME};THEME={...THEME,...o};applyTheme();drawSet();if(!await saveCfg('theme',THEME,'ປ່ຽນຮູບແບບແລ້ວ')){THEME=old;applyTheme();drawSet()}};
 $('#tm').onchange=e=>setTheme({mode:e.target.value});$('#th').onclick=e=>{const b=e.target.closest('[data-th]');if(b)setTheme({i:+b.dataset.th})};
 const pickImg=(sel,id,max,q)=>{$(sel).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const d=await shrink(f,max,q);d?saveCfg(id,{d}):toast('ອ່ານຮູບບໍ່ໄດ້',true)}};
@@ -597,7 +623,6 @@ $('#rsf').onchange=async e=>{
 
 /* ================= start ================= */
 applyTheme();brand();prepMoney(document);
-$('#bootretry').onclick=()=>location.reload();
 (async()=>{
   if(!window.supabase){$('#bootmsg').textContent='ໂຫຼດບໍ່ສຳເລັດ. ກວດອິນເຕີເນັດແລ້ວລອງໃໝ່';$('#bootretry').hidden=false;return}
   SB=window.supabase.createClient(SB_URL,SB_KEY);
