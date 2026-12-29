@@ -253,7 +253,7 @@ dialog.paper{width:min(100% - 24px,390px);background:transparent;border-radius:0
 .receipt .tot{font-size:17px;font-weight:700;align-items:baseline}.receipt .tot .num{font-size:28px;font-weight:800;font-stretch:70%}
 .stamp{display:inline-block;border:2.5px solid #c62f33;color:#c62f33;border-radius:8px;padding:0 14px;font-weight:800;font-size:18px;rotate:-6deg;margin-top:8px}
 .r-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0 4px}.r-acts .full{grid-column:1/-1}
-#toast{position:fixed;left:50%;bottom:calc(24px + var(--tab) + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;width:max-content;max-width:min(92vw,480px);padding:11px 18px;border-radius:12px;background:var(--text);color:var(--bg);font-weight:500;box-shadow:0 10px 30px rgb(0 0 0/.3)}
+#toast{position:fixed;left:50%;bottom:calc(24px + var(--gap,0px) + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;width:max-content;max-width:min(92vw,480px);padding:11px 18px;border-radius:12px;background:var(--text);color:var(--bg);font-weight:500;box-shadow:0 10px 30px rgb(0 0 0/.3)}
 #toast.bad{background:#b3262b;color:#fff}
 #boot{position:fixed;inset:0;display:grid;place-content:center;gap:14px;justify-items:center;text-align:center;padding:24px;background:var(--bg);z-index:60}
 #reader{border-radius:12px;overflow:hidden;background:#000;min-height:200px}
@@ -262,18 +262,29 @@ dialog.paper{width:min(100% - 24px,390px);background:transparent;border-radius:0
 @media(max-width:1100px){#sell{grid-template-columns:minmax(0,1fr) 340px}.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}#app{grid-template-columns:84px minmax(0,1fr)}.kpis{grid-template-columns:repeat(6,1fr)}.kpi{grid-column:span 2}.kpi:first-child{grid-column:1/-1}.kpi:nth-child(2){border-left:0}.kpi:nth-child(n+2){border-top:1px solid var(--line)}}
 @media(max-width:620px){.kpi:nth-child(2),.kpi:nth-child(3){grid-column:span 3}.kpi:nth-child(4){grid-column:1/-1;border-left:0}.kpi{padding:12px 16px}.kpi .num{font-size:22px}}
 @media(max-width:860px){
-  :root{--tab:66px}
+  :root{--tab:51px;--gap:var(--tab)}
   #login{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   .lg-brand{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;padding:calc(24px + env(safe-area-inset-top)) 22px 24px}
   .lg-brand img{width:64px;height:64px;border-radius:16px}.lg-brand h1{font-size:34px}.lg-brand p{margin:0;font-size:13px}
   .lg-form.stack{place-content:start center;padding-top:32px}
   #app{display:block;padding-bottom:calc(var(--tab) + env(safe-area-inset-bottom))}
-  #rail{position:static;height:auto;flex-direction:row;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;border:0}
-  #rail .logo{width:38px;height:38px;border-radius:10px;margin:0}
-  #rail .shop{display:block!important;font-size:18px;font-weight:750;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:4px}
-  #who{margin:0;width:auto;padding:2px}#who .wn{display:none}
-  #nav{position:fixed;inset:auto 0 0;z-index:20;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--rail);border-top:1px solid rgb(255 255 255/.12)}
-  #nav button{font-size:12px;padding:5px 0 2px;min-height:54px}
+  /* Phone bars: slim, same light surface as the cards. html.bars-off (set while scrolling down) slides them away.
+     #rail moves with top, not transform: a transform would stop the tab bar inside it from sticking to the screen. */
+  html{scroll-padding:56px 0 64px}
+  #rail{--rail:var(--surface);top:0;z-index:20;height:auto;flex-direction:row;gap:8px;padding:env(safe-area-inset-top) 14px 0;color:var(--text);border:0;border-bottom:1px solid var(--line);transition:top .25s ease,opacity .25s ease}
+  #rail .logo{width:28px;height:28px;border-radius:8px;margin:0}
+  #rail .shop{display:block!important;font-size:16px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #rail :focus-visible{outline-color:var(--acc-ink)}
+  #who{margin:0;width:44px;height:44px;padding:0;place-content:center;color:var(--text)}#who .wn{display:none}#who:hover{background:transparent}
+  .ava{width:30px;height:30px;font-size:13px;background:var(--soft);color:var(--acc-ink)}
+  .dot{width:11px;height:11px}
+  #nav{position:fixed;inset:auto 0 0;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;padding:2px 4px calc(2px + env(safe-area-inset-bottom));background:var(--rail);border-top:1px solid var(--line);transition:transform .25s ease}
+  #nav button{font-size:11.5px;line-height:1.4;gap:1px;padding:4px 0 2px;min-height:46px;color:var(--mute)}
+  #nav button:hover{background:transparent;color:var(--text)}
+  #nav button[aria-current=page]{background:transparent;color:var(--acc-ink)}
+  .bars-off{--gap:0px}
+  .bars-off #rail{top:calc(-64px - env(safe-area-inset-top));opacity:0;pointer-events:none}
+  .bars-off #nav{transform:translateY(100%)}
   #sell{display:block}
   .view,.shelf{padding:14px 14px 24px}
   .shelf{padding-bottom:96px}
@@ -282,7 +293,7 @@ dialog.paper{width:min(100% - 24px,390px);background:transparent;border-radius:0
   .item .price{font-size:19px}
   .chips{margin:0 -14px;padding:3px 14px}
   #tkclose{display:inline-grid}
-  #bar{display:flex;position:fixed;left:12px;right:12px;bottom:calc(var(--tab) + 12px + env(safe-area-inset-bottom));z-index:15;align-items:center;gap:10px;min-height:56px;padding:6px 18px;border:0;border-radius:16px;background:var(--acc);color:var(--on);font-weight:600;box-shadow:0 10px 28px rgb(0 0 0/.35)}
+  #bar{display:flex;position:fixed;left:12px;right:12px;bottom:calc(var(--gap) + 12px + env(safe-area-inset-bottom));transition:bottom .25s ease;z-index:15;align-items:center;gap:10px;min-height:56px;padding:6px 18px;border:0;border-radius:16px;background:var(--acc);color:var(--on);font-weight:600;box-shadow:0 10px 28px rgb(0 0 0/.35)}
   #bar .num{margin-left:auto;font-size:21px}
   #ticket{display:none;position:fixed;inset:0;z-index:30;height:100dvh;border:0;padding-top:env(safe-area-inset-top)}
   #ticket.open{display:flex;animation:up .2s}

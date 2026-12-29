@@ -183,9 +183,20 @@ function applyTheme(){
   r.style.setProperty('--acc',p[1]);r.style.setProperty('--tint',p[2]);
   r.style.setProperty('--acc-ink',`rgb(${ink})`);
   r.style.setProperty('--on',cr(rgb(p[1]),[255,255,255])>=4.5?'#fff':cr(rgb(p[1]),rgb('#0b0f18'))>cr(rgb(p[1]),[255,255,255])?'#0b0f18':'#fff');
-  $('meta[name=theme-color]').content=p[2];
+  $('meta[name=theme-color]').content=p[2];barColor();
 }
 mqDark.addEventListener('change',applyTheme);
+// The phone's own status bar follows our top bar, or the dark brand panel on the login page.
+function barColor(){if(!$('#app').hidden)$('meta[name=theme-color]').content=getComputedStyle($('#rail')).backgroundColor}
+/* Phones: the top and bottom bars leave while scrolling down and return on scrolling up. */
+let barY=0;
+const bars=on=>document.documentElement.classList.toggle('bars-off',!on);
+addEventListener('scroll',()=>{
+  // clamped, so the iPhone's bounce at either end does not count as a change of direction
+  const max=document.documentElement.scrollHeight-innerHeight,y=Math.max(0,Math.min(scrollY,max));
+  if(y<60){bars(true);barY=y}else if(Math.abs(y-barY)>8){bars(y<barY);barY=y}
+},{passive:true});
+$('#rail').addEventListener('focusin',()=>bars(true));
 function brand(){$$('img.logo').forEach(i=>{if(i.getAttribute('src')!==LOGO)i.src=LOGO});$$('.shop').forEach(e=>e.textContent=SHOP.name);$('#lgtag').textContent=SHOP.tag||'';document.title=SHOP.name+' POS'}
 
 /* ================= auth ================= */
@@ -205,7 +216,7 @@ $('#lgform').onsubmit=async e=>{e.preventDefault();const b=$('#lgbtn');if(b.disa
     if(signup){const d=ok(await SB.auth.signUp({email,password,options:{data:{name:$('#ln').value.trim()}}}));if(!d.session){lgMode(false);linfo('ສ້າງບັນຊີແລ້ວ. ກວດອີເມວເພື່ອຢືນຢັນ ແລ້ວລໍຖ້າຜູ້ດູແລອະນຸມັດ.')}}
     else ok(await SB.auth.signInWithPassword({email,password}));
   }catch(x){$('#lerr').textContent=authMsg(x)}finally{b.disabled=false}};
-function showLogin(){$('#boot').hidden=true;$('#app').hidden=true;$('#login').hidden=false}
+function showLogin(){$('#boot').hidden=true;$('#app').hidden=true;$('#login').hidden=false;applyTheme()}
 let entering=false;
 async function enter(user){
   if(entering||SESS)return;entering=true;
@@ -216,7 +227,7 @@ async function enter(user){
       ok(await SB.from('profiles').upsert({id:user.id,email:user.email||null,name:nm,role:'pending'}));d=await get()}
     if(!d||(d.role!=='admin'&&d.role!=='staff')){await SB.auth.signOut();lgMode(false);showLogin();linfo('ບັນຊີນີ້ລໍຖ້າການອະນຸມັດ. ໃຫ້ຜູ້ດູແລກົດ “ອະນຸມັດ” ໃນ ຕັ້ງຄ່າ › ຜູ້ໃຊ້ງານ.');return}
     SESS={id:user.id,name:d.name||user.email,role:d.role,email:user.email};
-    $('#boot').hidden=true;$('#login').hidden=true;$('#app').hidden=false;$('#lp').value='';
+    $('#boot').hidden=true;$('#login').hidden=true;$('#app').hidden=false;barColor();$('#lp').value='';
     $$('#nav button').forEach(b=>{b.hidden=!admin()&&!['sell','stock','cus'].includes(b.dataset.t)});
     go('sell');connect();
     const cfg=loadConfig();try{await loadAll()}catch(e){syncErr=true;fail(e,'ໂຫຼດຂໍ້ມູນບໍ່ຄົບ. ລະບົບຈະລອງໃໝ່ເອງ');render()}await cfg;
@@ -238,7 +249,7 @@ $('#who').onclick=()=>{const off=!navigator.onLine||syncErr;
 
 /* ================= navigation ================= */
 const VIEWS={sell:drawSell,stock:drawStock,hist:drawHist,cus:drawCus,rep:drawRep,set:drawSet};
-function go(t){VIEW=t;for(const v in VIEWS)$('#'+v).hidden=v!==t;$$('#nav button').forEach(b=>b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('#ticket').classList.remove('open');scrollTo(0,0);if(t==='set'){fillShop();loadUsers()}render()}
+function go(t){VIEW=t;for(const v in VIEWS)$('#'+v).hidden=v!==t;$$('#nav button').forEach(b=>b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('#ticket').classList.remove('open');scrollTo(0,0);bars(true);barY=0;if(t==='set'){fillShop();loadUsers()}render()}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b)go(b.dataset.t)};
 const render=()=>{if(SESS)VIEWS[VIEW]()};
 const chips=(el,list,cur)=>{el.innerHTML=list.map(([v,l])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')};
@@ -308,8 +319,8 @@ $('#tkform').addEventListener('input',e=>{pending=null;if(e.target.id==='cp')aut
 let autoPhone='';
 $('#cn').onchange=()=>{const p=$('#cp');if(autoPhone&&p.value===autoPhone)p.value='';autoPhone='';const c=customers().find(x=>x.name===$('#cn').value.trim());if(c&&c.phone&&!p.value)p.value=autoPhone=c.phone;pending=null};
 $('#quick').onclick=e=>{const b=e.target.closest('[data-cash]');if(b&&!paying){pending=null;setMoney($('#rcv'),+b.dataset.cash);drawTicket()}};
-$('#bar').onclick=()=>$('#ticket').classList.add('open');$('#tkclose').onclick=()=>$('#ticket').classList.remove('open');
-function resetTicket(){cart={};pending=null;autoPhone='';['cn','cp','disc','rcv'].forEach(i=>$('#'+i).value='');$('[name=pay]').checked=true;$('#ticket').classList.remove('open');drawSell()}
+$('#bar').onclick=()=>$('#ticket').classList.add('open');$('#tkclose').onclick=()=>{$('#ticket').classList.remove('open');bars(true)};
+function resetTicket(){cart={};pending=null;autoPhone='';['cn','cp','disc','rcv'].forEach(i=>$('#'+i).value='');$('[name=pay]').checked=true;$('#ticket').classList.remove('open');bars(true);drawSell()}
 const showQr=amount=>new Promise(r=>{
   const d=sheet({title:'ໂອນເງິນ',body:`<div style="text-align:center"><div class="num" style="font-size:36px;line-height:1.3">${fmt(amount)}</div>${PAYQR?`<img class="qr" src="${esc(PAYQR)}" alt="QR ທະນາຄານ">`:'<p class="info" style="margin:12px 0">ຍັງບໍ່ໄດ້ຕັ້ງ QR ທະນາຄານ. ຜູ້ດູແລອັບໂຫຼດໄດ້ທີ່ ຕັ້ງຄ່າ.</p>'}<p class="small mute">ກວດໃນແອບທະນາຄານວ່າເງິນເຂົ້າແລ້ວ ກ່ອນກົດຢືນຢັນ</p></div><div class="d-foot"><button type="button" class="btn" data-close>ກັບຄືນ</button><button type="button" class="btn pri" id="ok">ເງິນເຂົ້າແລ້ວ</button></div>`,onClose:v=>r(v==='ok')});
   $('#ok',d).onclick=()=>d.close('ok')});
