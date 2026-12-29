@@ -71,8 +71,8 @@ const low=()=>Number.isFinite(SHOP.low)?SHOP.low:2;
 const prod=id=>P.find(p=>String(p.id)===String(id));
 const sale=no=>S.find(s=>s.no===no);
 const profit=s=>s.total-sum(s.lines,l=>(l.cost||0)*l.q);
-const CATS=[['laptop','ໂນດບຸກ'],['pc','ຄອມຕັ້ງໂຕະ'],['monitor','ຈໍ'],['part','ອຸປະກອນ']];
-const catOf=p=>p.cat||(/monitor|display|ຈໍ/i.test(p.name)?'monitor':/optiplex|prodesk|elitedesk|thinkcentre|\bsff\b|tower|desktop|\bpc\b/i.test(p.name)?'pc':/latitude|elitebook|probook|thinkpad|ideapad|macbook|inspiron|vostro|vivobook|zenbook|aspire|laptop|notebook|ໂນດບຸກ/i.test(p.name)?'laptop':'part');
+const CATS=[['laptop','ໂນດບຸກ'],['pc','ຄອມຕັ້ງໂຕະ'],['monitor','ຈໍ'],['phone','ໂທລະສັບ'],['part','ອຸປະກອນ']];
+const catOf=p=>p.cat||(/iphone|ipad|galaxy|redmi|\b(oppo|vivo|realme|xiaomi|pixel|huawei|tablet)\b|ໂທລະສັບ/i.test(p.name)&&!/book|monitor/i.test(p.name)?'phone':/monitor|display|ຈໍ/i.test(p.name)?'monitor':/optiplex|prodesk|elitedesk|thinkcentre|\bsff\b|tower|desktop|\bpc\b/i.test(p.name)?'pc':/latitude|elitebook|probook|thinkpad|ideapad|macbook|inspiron|vostro|vivobook|zenbook|aspire|laptop|notebook|ໂນດບຸກ/i.test(p.name)?'laptop':'part');
 const grade=g=>{const l=String(g||'').replace('ເກຣດ','').trim();return l?`<span class="grade ${esc(l)}" title="${esc(g)}">${esc(l)}</span>`:''};
 
 /* ================= data ================= */
